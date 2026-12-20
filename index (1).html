@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Slow-Zone Goal & Order Log — Free Courier Tracker</title>
+  <style>
+    :root {
+      --bg: #020617;
+      --card: #0f172a;
+      --border: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #22c55e;
+      --green-dark: #16a34a;
+      --gold: #facc15;
+      --purple: #6366f1;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 24px 16px 48px;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      max-width: 540px;
+      width: 100%;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--green);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-size: 2rem;
+      line-height: 1.2;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 1.02rem;
+      margin-bottom: 26px;
+    }
+    .cta-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+    .btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 1.02rem;
+      padding: 15px 20px;
+      border-radius: 12px;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .btn:active {
+      transform: scale(0.98);
+    }
+    .btn-free {
+      background: var(--green);
+      color: #052e16;
+      box-shadow: 0 4px 20px rgba(34, 197, 94, 0.25);
+    }
+    .btn-free:hover {
+      background: var(--green-dark);
+      color: #fff;
+    }
+    .btn-pro {
+      background: linear-gradient(135deg, #2e1065, #4338ca);
+      color: var(--gold);
+      border: 1px solid rgba(250, 204, 21, 0.5);
+    }
+    .btn-pro:hover {
+      opacity: 0.94;
+    }
+    .btn-subtext {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 500;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .card h2 {
+      font-size: 1.12rem;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pro-tag {
+      background: rgba(250, 204, 21, 0.15);
+      color: var(--gold);
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    li {
+      color: #cbd5e1;
+      font-size: 0.95rem;
+      padding-left: 22px;
+      position: relative;
+    }
+    li::before {
+      content: "✓";
+      position: absolute;
+      left: 0;
+      color: var(--green);
+      font-weight: 700;
+    }
+    .pro-list li::before {
+      color: var(--gold);
+    }
+    .steps {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 28px;
+    }
+    .steps h3 {
+      font-size: 0.95rem;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+    .steps p {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    footer {
+      text-align: center;
+      color: #64748b;
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <span class="badge">100% Free Core Tracker • Offline Ready</span>
+    <h1>Slow-Zone Goal &amp; Order Log</h1>
+    <p class="subtitle">
+      Built for delivery drivers who want to hit daily earnings goals, track real miles, and stay profitable during slow shifts—without subscriptions or clutter.
+    </p>
+
+    <div class="cta-stack">
+      <a href="./app/" class="btn btn-free">
+        Launch Free App
+        <span class="btn-subtext">Works instantly in your browser or add to Home Screen</span>
+      </a>
+
+      <a href="https://meekoracoon.gumroad.com/l/sgdpkc" target="_blank" rel="noopener noreferrer" class="btn btn-pro">
+        Get Pro Unlock Code — Pay What You Want ($15+)
+        <span class="btn-subtext">Instant automated email with your permanent unlock code</span>
+      </a>
+    </div>
+
+    <section class="card">
+      <h2>Included Free Forever</h2>
+      <ul>
+        <li>Set and track daily shift earnings goals in real time</li>
+        <li>Log offers, payouts, and mileage quickly between drops</li>
+        <li>Offline-ready Progressive Web App (no app store required)</li>
+        <li>Private local storage—your numbers stay on your phone</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>Pro Features <span class="pro-tag">Lifetime Unlock</span></h2>
+      <ul class="pro-list">
+        <li><strong>Frontend &amp; Backend Offer Tracking:</strong> Separate upfront offers from hidden tips or add-ons without skewing goal math</li>
+        <li><strong>Spreadsheet Sync (.xlsx &amp; .csv):</strong> Import past logs and export clean reports for tax time</li>
+        <li><strong>Expanded Shift &amp; Goal Controls:</strong> Built for full-time multi-apping and slow-zone pacing</li>
+      </ul>
+    </section>
+
+    <div class="steps">
+      <h3>How Pro Unlock Works</h3>
+      <p>
+        1. Tap <strong>Get Pro Unlock Code</strong> above and contribute $15 or more.<br />
+        2. Check your email for your automated thank-you receipt and unlock code.<br />
+        3. Open the app, tap <strong>Unlock Pro</strong>, and enter your code once for lifetime access.
+      </p>
+    </div>
+
+    <footer>
+      Slow-Zone Goal &amp; Order Log • Built by Michael Russell
+    </footer>
+  </main>
+</body>
+</html>
