@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#020617" />
+  <title>Slow-Zone Goal & Order Log</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg-dark: #020617;
+      --bg-card: #0f172a;
+      --bg-input: #1e293b;
+      --border: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-gold: #f59e0b;
+      --accent-gold-hover: #d97706;
+      --accent-purple: #a855f7;
+      --accent-green: #22c55e;
+      --accent-red: #ef4444;
+      --accent-blue: #3b82f6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      padding: 16px;
+      max-width: 640px;
+      margin: 0 auto;
+      padding-bottom: 48px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand img {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    h1 {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .badge-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid var(--accent-gold);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(168, 85, 247, 0.18));
+      color: #fde68a;
+      transition: transform 0.15s ease;
+    }
+
+    .badge-btn:active {
+      transform: scale(0.96);
+    }
+
+    .badge-btn.unlocked {
+      border-color: var(--accent-green);
+      background: rgba(34, 197, 94, 0.15);
+      color: #86efac;
+    }
+
+    .badge-btn.trial {
+      border-color: var(--accent-purple);
+      background: rgba(168, 85, 247, 0.2);
+      color: #e9d5ff;
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .goal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 10px;
+      gap: 12px;
+    }
+
+    .earned-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .earned-value {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--accent-green);
+      line-height: 1.1;
+    }
+
+    .goal-input-wrap {
+      text-align: right;
+    }
+
+    .goal-input-wrap label {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .goal-input-wrap input {
+      width: 96px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 0.95rem;
+      text-align: right;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--bg-input);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-gold), var(--accent-green));
+      transition: width 0.25s ease;
+    }
+
+    .pace-text {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .stat-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .stat-lbl {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pro-tag {
+      font-size: 0.62rem;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: linear-gradient(135deg, var(--accent-gold), var(--accent-purple));
+      color: #020617;
+      letter-spacing: 0.04em;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-input);
+      color: var(--text-main);
+      font-size: 0.92rem;
+    }
+
+    input:disabled, select:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, var(--accent-gold), #ea580c);
+      color: #020617;
+      font-weight: 800;
+      font-size: 0.96rem;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    .btn-primary:active {
+      opacity: 0.9;
+    }
+
+    .section-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .net-pill {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #86efac;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      padding: 6px 10px;
+      border-radius: 8px;
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .count-pill {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-sm.xlsx {
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #fde68a;
+    }
+
+    .btn-sm.danger {
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    .sync-badge {
+      display: none;
+      font-size: 0.72rem;
+      color: #c4b5fd;
+      background: rgba(168, 85, 247, 0.14);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      padding: 5px 9px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+
+    .order-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .order-item {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .order-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .order-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 3px;
+    }
+
+    .order-pay {
+      font-weight: 800;
+      font-size: 1rem;
+      color: var(--accent-green);
+    }
+
+    .order-backend {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.15);
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+
+    .order-app {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #93c5fd;
+      background: rgba(59, 130, 246, 0.16);
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+
+    .order-meta {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .order-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 20px 10px;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    /* Pro Unlock Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.82);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      border-radius: 16px;
+      padding: 20px;
+      background: linear-gradient(145deg, #1e1b4b, #0f172a 55%, #451a03);
+      border: 1px solid var(--accent-gold);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-card h2 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #fde68a;
+      margin-bottom: 8px;
+    }
+
+    .modal-card p {
+      font-size: 0.84rem;
+      color: #e2e8f0;
+      line-height: 1.45;
+      margin-bottom: 14px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .modal-msg {
+      font-size: 0.78rem;
+      margin-top: 8px;
+      min-height: 18px;
+      color: #fca5a5;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <img src="./icon-192.png" alt="Slow-Zone Icon" onerror="this.style.display='none'" />
+      <h1>Slow-Zone Order Log</h1>
+    </div>
+    <button id="proStatusBtn" class="badge-btn" type="button">FREE &bull; Unlock Pro</button>
+  </header>
+
+  <!-- Goal & Pace Card -->
+  <section class="card">
+    <div class="goal-top">
+      <div>
+        <div class="earned-label">Earned Today</div>
+        <div id="earnedToday" class="earned-value">$0.00</div>
+      </div>
+      <div class="goal-input-wrap">
+        <label for="dollarGoal">Dollar Goal ($)</label>
+        <input id="dollarGoal" type="number" step="1" min="1" value="100" />
+      </div>
+    </div>
+    <div class="progress-track">
+      <div id="goalProgress" class="progress-fill"></div>
+    </div>
+    <div id="paceSummary" class="pace-text">Log your first order to see orders left at your average pace.</div>
+  </section>
+
+  <!-- Quick Stats Strip -->
+  <section class="stats-grid">
+    <div class="stat-box">
+      <div id="statOrders" class="stat-val">0</div>
+      <div class="stat-lbl">Orders</div>
+    </div>
+    <div class="stat-box">
+      <div id="statAvg" class="stat-val">$0.00</div>
+      <div class="stat-lbl">Avg / Order</div>
+    </div>
+    <div class="stat-box">
+      <div id="statPerMile" class="stat-val">$0.00</div>
+      <div id="statMilesLabel" class="stat-lbl">$/Mile (0.0 mi)</div>
+    </div>
+  </section>
+
+  <!-- Order Entry Card -->
+  <section class="card">
+    <form id="orderForm" class="form-grid">
+      <div class="form-group">
+        <label for="frontendOffer">Completed Payout ($)</label>
+        <input id="frontendOffer" type="number" step="0.01" min="0" placeholder="0.00" required />
+      </div>
+
+      <div class="form-group">
+        <label for="appUsed">App Used <span class="pro-tag">PRO</span></label>
+        <select id="appUsed" disabled>
+          <option value="DoorDash">DoorDash</option>
+          <option value="Walmart Spark">Walmart Spark</option>
+          <option value="UberEats">UberEats</option>
+          <option value="Instacart">Instacart</option>
+          <option value="Grubhub">Grubhub</option>
+          <option value="__custom__">+ Custom App...</option>
+        </select>
+      </div>
+
+      <div id="customAppGroup" class="form-group full" style="display:none;">
+        <label for="customAppName">Custom App Name</label>
+        <input id="customAppName" type="text" placeholder="Enter app name (e.g., Amazon Flex, Shipt)" />
+      </div>
+
+      <div class="form-group">
+        <label for="backendOffer">Backend Offer ($) <span class="pro-tag">PRO</span></label>
+        <input id="backendOffer" type="number" step="0.01" min="0" placeholder="0.00" disabled />
+      </div>
+
+      <div class="form-group">
+        <label for="orderDate">Order Date <span class="pro-tag">PRO</span></label>
+        <input id="orderDate" type="date" disabled />
+      </div>
+
+      <div class="form-group">
+        <label for="tripMiles">Trip Miles (One-Way) <span class="pro-tag">PRO</span></label>
+        <input id="tripMiles" type="number" step="0.1" min="0" placeholder="0.0" disabled />
+      </div>
+
+      <div class="form-group">
+        <label for="orderNotes">Notes / Tip Status (Optional)</label>
+        <input id="orderNotes" type="text" placeholder="e.g., Tip cleared, curbside" />
+      </div>
+
+      <div class="form-group full">
+        <button id="submitOrderBtn" type="submit" class="btn-primary">Log Order</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Pro Shift Odometer & Gas Card -->
+  <section class="card">
+    <div class="section-title">
+      <span>Pro Shift Odometer &amp; Gas</span>
+      <span class="pro-tag">PRO</span>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="startOdo">Start Odometer</label>
+        <input id="startOdo" type="number" step="0.1" min="0" placeholder="0.0" disabled />
+      </div>
+      <div class="form-group">
+        <label for="endOdo">End Odometer</label>
+        <input id="endOdo" type="number" step="0.1" min="0" placeholder="0.0" disabled />
+      </div>
+      <div class="form-group full">
+        <label for="gasExpense">Gas / Shift Expense ($)</label>
+        <input id="gasExpense" type="number" step="0.01" min="0" placeholder="0.00" disabled />
+      </div>
+    </div>
+    <div id="netAfterGas" class="net-pill">Net Profit after Gas: $0.00</div>
+  </section>
+
+  <!-- Log History & 2-Way Workbook Sync -->
+  <section class="card">
+    <div class="toolbar">
+      <span id="orderCountLabel" class="count-pill">Logged Orders 0 / 20 Free</span>
+      <div class="btn-group">
+        <button id="importXlsxBtn" type="button" class="btn-sm xlsx">Import .XLSX</button>
+        <button id="exportXlsxBtn" type="button" class="btn-sm xlsx">Export .XLSX</button>
+        <button id="exportCsvBtn" type="button" class="btn-sm">CSV</button>
+        <button id="resetBtn" type="button" class="btn-sm danger">Reset</button>
+      </div>
+    </div>
+
+    <div id="workbookSyncBadge" class="sync-badge"></div>
+    <input id="xlsxFileInput" type="file" accept=".xlsx,.xls,.csv" style="display:none;" />
+
+    <div id="orderList" class="order-list">
+      <div class="empty-state">No orders logged yet.</div>
+    </div>
+  </section>
+
+  <!-- Pro Unlock Modal -->
+  <div id="proModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h2>Unlock Slow-Zone Pro</h2>
+      <p>Enter your unlock code for unlimited daily entries, Frontend &amp; Backend offer logging, trip mileage &amp; $/mile stats, shift dates, odometer/gas tracking, and 2-way .XLSX Excel workbook sync.</p>
+      <input id="proCodeInput" type="text" placeholder="Enter unlock code" autocomplete="off" />
+      <div id="proModalMsg" class="modal-msg"></div>
+      <div class="modal-actions">
+        <button id="cancelProBtn" type="button" class="btn-sm">Cancel</button>
+        <button id="confirmProBtn" type="button" class="btn-primary" style="width:auto; margin-top:0; padding:8px 16px;">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEYS = {
+        ORDERS: 'sz_orders_v1',
+        GOAL: 'sz_goal_v1',
+        PRO: 'sz_pro_unlocked_v1',
+        TRIAL_EXPIRES: 'sz_pro_trial_expires_v1',
+        CUSTOM_APPS: 'sz_custom_apps_v1',
+        SHIFT: 'sz_shift_v1',
+        WORKBOOK_NAME: 'sz_pro_workbook_name'
+      };
+
+      const FREE_LIMIT = 20;
+      const PERMANENT_CODES = ['thxmch', 'ordered'];
+      const TRIAL_CODE = 'beaker';
+      const TRIAL_DURATION_MS = 10 * 60 * 1000;
+
+      let trialInterval = null;
+      let cachedWorkbookBuffer = null;
+
+      function openWorkbookDB() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open('SlowZoneWorkbookDB', 1);
+          req.onupgradeneeded = (e) => {
+            e.target.result.createObjectStore('files');
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function saveWorkbookToDB(arrayBuffer, fileName) {
+        cachedWorkbookBuffer = arrayBuffer;
+        localStorage.setItem(STORAGE_KEYS.WORKBOOK_NAME, fileName);
+        try {
+          const db = await openWorkbookDB();
+          const tx = db.transaction('files', 'readwrite');
+          tx.objectStore('files').put(arrayBuffer, 'templateXlsx');
+        } catch (err) {
+          console.warn('IndexedDB save warning:', err);
+        }
+      }
+
+      async function loadWorkbookFromDB() {
+        if (cachedWorkbookBuffer) return cachedWorkbookBuffer;
+        try {
+          const db = await openWorkbookDB();
+          return await new Promise((resolve) => {
+            const tx = db.transaction('files', 'readonly');
+            const req = tx.objectStore('files').get('templateXlsx');
+            req.onsuccess = () => {
+              cachedWorkbookBuffer = req.result || null;
+              resolve(cachedWorkbookBuffer);
+            };
+            req.onerror = () => resolve(null);
+          });
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function getInitialProState() {
+        if (localStorage.getItem(STORAGE_KEYS.PRO) === 'true') return true;
+        const exp = parseInt(localStorage.getItem(STORAGE_KEYS.TRIAL_EXPIRES) || '0', 10);
+        if (exp > Date.now()) return true;
+        if (exp > 0) localStorage.removeItem(STORAGE_KEYS.TRIAL_EXPIRES);
+        return false;
+      }
+
+      let state = {
+        isPro: getInitialProState(),
+        goal: parseFloat(localStorage.getItem(STORAGE_KEYS.GOAL)) || 100,
+        orders: JSON.parse(localStorage.getItem(STORAGE_KEYS.ORDERS) || '[]'),
+        customApps: JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_APPS) || '[]'),
+        shift: JSON.parse(localStorage.getItem(STORAGE_KEYS.SHIFT) || '{"startOdo":"","endOdo":"","gasExpense":""}'),
+        editingId: null
+      };
+
+      const el = {
+        proStatusBtn: document.getElementById('proStatusBtn'),
+        earnedToday: document.getElementById('earnedToday'),
+        dollarGoal: document.getElementById('dollarGoal'),
+        goalProgress: document.getElementById('goalProgress'),
+        paceSummary: document.getElementById('paceSummary'),
+        statOrders: document.getElementById('statOrders'),
+        statAvg: document.getElementById('statAvg'),
+        statPerMile: document.getElementById('statPerMile'),
+        statMilesLabel: document.getElementById('statMilesLabel'),
+        orderForm: document.getElementById('orderForm'),
+        frontendOffer: document.getElementById('frontendOffer'),
+        appUsed: document.getElementById('appUsed'),
+        customAppGroup: document.getElementById('customAppGroup'),
+        customAppName: document.getElementById('customAppName'),
+        backendOffer: document.getElementById('backendOffer'),
+        orderDate: document.getElementById('orderDate'),
+        tripMiles: document.getElementById('tripMiles'),
+        orderNotes: document.getElementById('orderNotes'),
+        submitOrderBtn: document.getElementById('submitOrderBtn'),
+        startOdo: document.getElementById('startOdo'),
+        endOdo: document.getElementById('endOdo'),
+        gasExpense: document.getElementById('gasExpense'),
+        netAfterGas: document.getElementById('netAfterGas'),
+        orderCountLabel: document.getElementById('orderCountLabel'),
+        importXlsxBtn: document.getElementById('importXlsxBtn'),
+        exportXlsxBtn: document.getElementById('exportXlsxBtn'),
+        exportCsvBtn: document.getElementById('exportCsvBtn'),
+        resetBtn: document.getElementById('resetBtn'),
+        xlsxFileInput: document.getElementById('xlsxFileInput'),
+        workbookSyncBadge: document.getElementById('workbookSyncBadge'),
+        orderList: document.getElementById('orderList'),
+        proModal: document.getElementById('proModal'),
+        proCodeInput: document.getElementById('proCodeInput'),
+        proModalMsg: document.getElementById('proModalMsg'),
+        cancelProBtn: document.getElementById('cancelProBtn'),
+        confirmProBtn: document.getElementById('confirmProBtn')
+      };
+
+      function todayISO() {
+        const d = new Date();
+        const off = d.getTimezoneOffset();
+        const local = new Date(d.getTime() - off * 60000);
+        return local.toISOString().split('T')[0];
+      }
+
+      function saveState() {
+        localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(state.orders));
+        localStorage.setItem(STORAGE_KEYS.GOAL, String(state.goal));
+        localStorage.setItem(STORAGE_KEYS.CUSTOM_APPS, JSON.stringify(state.customApps));
+        localStorage.setItem(STORAGE_KEYS.SHIFT, JSON.stringify(state.shift));
+      }
+
+      function isPermanentPro() {
+        return localStorage.getItem(STORAGE_KEYS.PRO) === 'true';
+      }
+
+      function getTrialRemainingMs() {
+        if (isPermanentPro()) return 0;
+        const exp = parseInt(localStorage.getItem(STORAGE_KEYS.TRIAL_EXPIRES) || '0', 10);
+        return Math.max(0, exp - Date.now());
+      }
+
+      function startTrialTicker() {
+        if (trialInterval) clearInterval(trialInterval);
+        trialInterval = setInterval(() => {
+          if (isPermanentPro()) {
+            clearInterval(trialInterval);
+            return;
+          }
+          const rem = getTrialRemainingMs();
+          if (rem <= 0) {
+            clearInterval(trialInterval);
+            localStorage.removeItem(STORAGE_KEYS.TRIAL_EXPIRES);
+            state.isPro = false;
+            applyProUI();
+            render();
+            alert('Your 10-minute Pro trial has ended. Enter a permanent unlock code anytime to restore Pro features.');
+          } else {
+            const mins = Math.floor(rem / 60000);
+            const secs = Math.floor((rem % 60000) / 1000);
+            el.proStatusBtn.textContent = 'TRIAL ' + mins + ':' + (secs < 10 ? '0' : '') + secs;
+          }
+        }, 1000);
+      }
+
+      function populateAppDropdown() {
+        const defaults = ['DoorDash', 'Walmart Spark', 'UberEats', 'Instacart', 'Grubhub'];
+        const allApps = [...new Set([...defaults, ...state.customApps])];
+        const currentVal = el.appUsed.value;
+        el.appUsed.innerHTML = '';
+        allApps.forEach(app => {
+          const opt = document.createElement('option');
+          opt.value = app;
+          opt.textContent = app;
+          el.appUsed.appendChild(opt);
+        });
+        const customOpt = document.createElement('option');
+        customOpt.value = '__custom__';
+        customOpt.textContent = '+ Custom App...';
+        el.appUsed.appendChild(customOpt);
+
+        if (allApps.includes(currentVal)) {
+          el.appUsed.value = currentVal;
+        }
+      }
+
+      async function applyProUI() {
+        const proFields = [el.appUsed, el.backendOffer, el.orderDate, el.tripMiles, el.startOdo, el.endOdo, el.gasExpense];
+        proFields.forEach(field => {
+          field.disabled = !state.isPro;
+        });
+
+        el.proStatusBtn.classList.remove('unlocked', 'trial');
+
+        if (isPermanentPro()) {
+          state.isPro = true;
+          el.proStatusBtn.textContent = 'PRO UNLOCKED';
+          el.proStatusBtn.classList.add('unlocked');
+          if (!el.orderDate.value) el.orderDate.value = todayISO();
+        } else if (getTrialRemainingMs() > 0) {
+          state.isPro = true;
+          const rem = getTrialRemainingMs();
+          const mins = Math.floor(rem / 60000);
+          const secs = Math.floor((rem % 60000) / 1000);
+          el.proStatusBtn.textContent = 'TRIAL ' + mins + ':' + (secs < 10 ? '0' : '') + secs;
+          el.proStatusBtn.classList.add('trial');
+          if (!el.orderDate.value) el.orderDate.value = todayISO();
+          startTrialTicker();
+        } else {
+          state.isPro = false;
+          el.proStatusBtn.textContent = 'FREE • Unlock Pro';
+        }
+
+        const wbName = localStorage.getItem(STORAGE_KEYS.WORKBOOK_NAME);
+        const wbBuf = await loadWorkbookFromDB();
+        if (wbName && wbBuf) {
+          el.workbookSyncBadge.style.display = 'block';
+          el.workbookSyncBadge.textContent = 'Linked Pro Workbook: ' + wbName + ' (Export preserves all tabs & formatting)';
+        } else {
+          el.workbookSyncBadge.style.display = 'none';
+        }
+      }
+
+      function render() {
+        el.dollarGoal.value = state.goal;
+        el.startOdo.value = state.shift.startOdo;
+        el.endOdo.value = state.shift.endOdo;
+        el.gasExpense.value = state.shift.gasExpense;
+
+        const frontendSum = state.orders.reduce((sum, o) => sum + (parseFloat(o.frontend) || 0), 0);
+        const totalRoundTripMiles = state.orders.reduce((sum, o) => sum + ((parseFloat(o.miles) || 0) * 2), 0);
+        const orderCount = state.orders.length;
+        const avgOrder = orderCount > 0 ? frontendSum / orderCount : 0;
+        const perMile = totalRoundTripMiles > 0 ? frontendSum / totalRoundTripMiles : 0;
+
+        el.earnedToday.textContent = '$' + frontendSum.toFixed(2);
+        const pct = state.goal > 0 ? Math.min(100, (frontendSum / state.goal) * 100) : 0;
+        el.goalProgress.style.width = pct + '%';
+
+        if (orderCount === 0) {
+          el.paceSummary.textContent = 'Log your first order to see orders left at your average pace.';
+        } else if (frontendSum >= state.goal) {
+          el.paceSummary.textContent = 'Goal reached! (' + pct.toFixed(0) + '% of $' + state.goal.toFixed(0) + ' target)';
+        } else {
+          const remaining = state.goal - frontendSum;
+          const ordersLeft = avgOrder > 0 ? Math.ceil(remaining / avgOrder) : 0;
+          el.paceSummary.textContent = '$' + remaining.toFixed(2) + ' left (~' + ordersLeft + ' orders at $' + avgOrder.toFixed(2) + ' avg)';
+        }
+
+        el.statOrders.textContent = String(orderCount);
+        el.statAvg.textContent = '$' + avgOrder.toFixed(2);
+        el.statPerMile.textContent = '$' + perMile.toFixed(2);
+        el.statMilesLabel.textContent = '$/Mile (' + totalRoundTripMiles.toFixed(1) + ' RT mi)';
+
+        const gasVal = parseFloat(state.shift.gasExpense) || 0;
+        const netGas = frontendSum - gasVal;
+        el.netAfterGas.textContent = 'Net Profit after Gas: $' + netGas.toFixed(2);
+
+        el.orderCountLabel.textContent = state.isPro
+          ? 'Logged Orders ' + orderCount + ' (Pro Unlimited)'
+          : 'Logged Orders ' + orderCount + ' / ' + FREE_LIMIT + ' Free';
+
+        if (orderCount === 0) {
+          el.orderList.innerHTML = '<div class="empty-state">No orders logged yet.</div>';
+          return;
+        }
+
+        el.orderList.innerHTML = '';
+        state.orders.slice().reverse().forEach(order => {
+          const item = document.createElement('div');
+          item.className = 'order-item';
+
+          const rtMiles = ((parseFloat(order.miles) || 0) * 2).toFixed(1);
+          const backendVal = parseFloat(order.backend) || 0;
+
+          const mainDiv = document.createElement('div');
+          mainDiv.className = 'order-main';
+
+          const topDiv = document.createElement('div');
+          topDiv.className = 'order-top';
+
+          const paySpan = document.createElement('span');
+          paySpan.className = 'order-pay';
+          paySpan.textContent = '$' + (parseFloat(order.frontend) || 0).toFixed(2);
+          topDiv.appendChild(paySpan);
+
+          if (backendVal > 0) {
+            const backSpan = document.createElement('span');
+            backSpan.className = 'order-backend';
+            backSpan.textContent = '+$' + backendVal.toFixed(2) + ' Backend';
+            topDiv.appendChild(backSpan);
+          }
+
+          if (order.app) {
+            const appSpan = document.createElement('span');
+            appSpan.className = 'order-app';
+            appSpan.textContent = order.app;
+            topDiv.appendChild(appSpan);
+          }
+
+          const metaDiv = document.createElement('div');
+          metaDiv.className = 'order-meta';
+          const parts = [];
+          if (order.date) parts.push(order.date);
+          if ((parseFloat(order.miles) || 0) > 0) parts.push(order.miles + ' mi (' + rtMiles + ' RT)');
+          if (order.notes) parts.push(order.notes);
+          metaDiv.textContent = parts.join(' • ') || 'Standard order';
+
+          mainDiv.appendChild(topDiv);
+          mainDiv.appendChild(metaDiv);
+
+          const actionsDiv = document.createElement('div');
+          actionsDiv.className = 'order-actions';
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'icon-btn';
+          editBtn.textContent = 'Edit';
+          editBtn.addEventListener('click', () => startEditOrder(order.id));
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'icon-btn';
+          delBtn.textContent = '✕';
+          delBtn.addEventListener('click', () => deleteOrder(order.id));
+
+          actionsDiv.appendChild(editBtn);
+          actionsDiv.appendChild(delBtn);
+
+          item.appendChild(mainDiv);
+          item.appendChild(actionsDiv);
+          el.orderList.appendChild(item);
+        });
+      }
+
+      function startEditOrder(id) {
+        const order = state.orders.find(o => o.id === id);
+        if (!order) return;
+        state.editingId = id;
+        el.frontendOffer.value = order.frontend;
+        if (order.app) {
+          if (![...el.appUsed.options].some(opt => opt.value === order.app)) {
+            state.customApps.push(order.app);
+            populateAppDropdown();
+          }
+          el.appUsed.value = order.app;
+        }
+        el.backendOffer.value = order.backend || '';
+        el.orderDate.value = order.date || todayISO();
+        el.tripMiles.value = order.miles || '';
+        el.orderNotes.value = order.notes || '';
+        el.submitOrderBtn.textContent = 'Update Order';
+        el.frontendOffer.focus();
+      }
+
+      function deleteOrder(id) {
+        state.orders = state.orders.filter(o => o.id !== id);
+        if (state.editingId === id) {
+          state.editingId = null;
+          el.submitOrderBtn.textContent = 'Log Order';
+          el.orderForm.reset();
+        }
+        saveState();
+        render();
+      }
+
+      el.dollarGoal.addEventListener('input', () => {
+        state.goal = parseFloat(el.dollarGoal.value) || 0;
+        saveState();
+        render();
+      });
+
+      [el.startOdo, el.endOdo, el.gasExpense].forEach(inp => {
+        inp.addEventListener('input', () => {
+          state.shift.startOdo = el.startOdo.value;
+          state.shift.endOdo = el.endOdo.value;
+          state.shift.gasExpense = el.gasExpense.value;
+          saveState();
+          render();
+        });
+      });
+
+      el.appUsed.addEventListener('change', () => {
+        if (el.appUsed.value === '__custom__') {
+          el.customAppGroup.style.display = 'flex';
+          el.customAppName.focus();
+        } else {
+          el.customAppGroup.style.display = 'none';
+        }
+      });
+
+      el.orderForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!state.isPro && !state.editingId && state.orders.length >= FREE_LIMIT) {
+          el.proModal.classList.add('open');
+          el.proModalMsg.textContent = 'Free limit of 20 orders reached. Unlock Pro for unlimited entries!';
+          return;
+        }
+
+        let selectedApp = state.isPro ? el.appUsed.value : 'DoorDash';
+        if (state.isPro && selectedApp === '__custom__') {
+          const typed = el.customAppName.value.trim();
+          if (typed) {
+            selectedApp = typed;
+            if (!state.customApps.includes(typed)) {
+              state.customApps.push(typed);
+              populateAppDropdown();
+            }
+          } else {
+            selectedApp = 'Custom App';
+          }
+        }
+
+        const payload = {
+          id: state.editingId || Date.now().toString(),
+          frontend: parseFloat(el.frontendOffer.value) || 0,
+          backend: state.isPro ? (parseFloat(el.backendOffer.value) || 0) : 0,
+          app: state.isPro ? selectedApp : '',
+          date: state.isPro ? (el.orderDate.value || todayISO()) : todayISO(),
+          miles: state.isPro ? (parseFloat(el.tripMiles.value) || 0) : 0,
+          notes: el.orderNotes.value.trim()
+        };
+
+        if (state.editingId) {
+          const idx = state.orders.findIndex(o => o.id === state.editingId);
+          if (idx !== -1) state.orders[idx] = payload;
+          state.editingId = null;
+          el.submitOrderBtn.textContent = 'Log Order';
+        } else {
+          state.orders.push(payload);
+        }
+
+        el.frontendOffer.value = '';
+        el.backendOffer.value = '';
+        el.tripMiles.value = '';
+        el.orderNotes.value = '';
+        el.customAppName.value = '';
+        el.customAppGroup.style.display = 'none';
+        if (state.isPro) {
+          el.appUsed.value = selectedApp;
+          el.orderDate.value = payload.date;
+        }
+
+        saveState();
+        render();
+      });
+
+      el.proStatusBtn.addEventListener('click', () => {
+        if (state.isPro) {
+          if (confirm('Lock Pro again for testing?')) {
+            if (trialInterval) clearInterval(trialInterval);
+            localStorage.removeItem(STORAGE_KEYS.PRO);
+            localStorage.removeItem(STORAGE_KEYS.TRIAL_EXPIRES);
+            state.isPro = false;
+            applyProUI();
+            render();
+          }
+        } else {
+          el.proModalMsg.textContent = '';
+          el.proCodeInput.value = '';
+          el.proModal.classList.add('open');
+          el.proCodeInput.focus();
+        }
+      });
+
+      el.cancelProBtn.addEventListener('click', () => {
+        el.proModal.classList.remove('open');
+      });
+
+      el.confirmProBtn.addEventListener('click', () => {
+        const code = el.proCodeInput.value.trim().toLowerCase();
+        if (PERMANENT_CODES.includes(code)) {
+          if (trialInterval) clearInterval(trialInterval);
+          localStorage.removeItem(STORAGE_KEYS.TRIAL_EXPIRES);
+          localStorage.setItem(STORAGE_KEYS.PRO, 'true');
+          state.isPro = true;
+          applyProUI();
+          render();
+          el.proModal.classList.remove('open');
+        } else if (code === TRIAL_CODE) {
+          const expiresAt = Date.now() + TRIAL_DURATION_MS;
+          localStorage.setItem(STORAGE_KEYS.TRIAL_EXPIRES, String(expiresAt));
+          state.isPro = true;
+          applyProUI();
+          render();
+          el.proModal.classList.remove('open');
+        } else {
+          el.proModalMsg.textContent = 'Invalid code. Check your Gumroad receipt and try again.';
+        }
+      });
+
+      function buildExportRows() {
+        return state.orders.map((o, idx) => {
+          const oneWay = parseFloat(o.miles) || 0;
+          const rtMiles = oneWay * 2;
+          const front = parseFloat(o.frontend) || 0;
+          const back = parseFloat(o.backend) || 0;
+          return {
+            'Order Date': o.date || todayISO(),
+            'App Used': o.app || 'DoorDash',
+            'Completed Payout ($)': front,
+            'Backend Offer ($)': back,
+            'Trip Miles': oneWay,
+            'Round-Trip Miles': rtMiles,
+            'Notes / Tip Status': o.notes || '',
+            'Start Odometer': idx === 0 ? (parseFloat(state.shift.startOdo) || '') : '',
+            'End Odometer': idx === 0 ? (parseFloat(state.shift.endOdo) || '') : '',
+            'Gas / Shift Expense ($)': idx === 0 ? (parseFloat(state.shift.gasExpense) || 0) : 0
+          };
+        });
+      }
+
+      function normalizeDateValue(val) {
+        if (!val && val !== 0) return todayISO();
+        if (typeof val === 'number') {
+          const parsed = XLSX.SSF.parse_date_code(val);
+          if (parsed) {
+            const m = String(parsed.m).padStart(2, '0');
+            const d = String(parsed.d).padStart(2, '0');
+            return `${parsed.y}-${m}-${d}`;
+          }
+        }
+        return String(val).trim() || todayISO();
+      }
+
+      function findLogSheetName(sheetNames) {
+        const exact = sheetNames.find(n => n.toLowerCase() === 'start here' || n.toLowerCase() === 'order log');
+        return exact || sheetNames[0];
+      }
+
+      el.importXlsxBtn.addEventListener('click', () => {
+        el.xlsxFileInput.click();
+      });
+
+      el.xlsxFileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = async function (evt) {
+          const arrayBuffer = evt.target.result;
+          const isExcel = file.name.toLowerCase().endsWith('.xlsx') || file.name.toLowerCase().endsWith('.xls');
+
+          if (isExcel) {
+            await saveWorkbookToDB(arrayBuffer.slice(0), file.name);
+          }
+
+          const wb = XLSX.read(arrayBuffer, { type: 'array' });
+          const targetSheet = findLogSheetName(wb.SheetNames);
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[targetSheet], { defval: '' });
+
+          const importedOrders = [];
+          rows.forEach((r, i) => {
+            const front = parseFloat(r['Completed Payout ($)'] ?? r['Frontend Offer ($)'] ?? r['Frontend Offer'] ?? r['Payout'] ?? 0);
+            const back = parseFloat(r['Backend Offer ($)'] ?? r['Backend Offer'] ?? 0);
+            const miles = parseFloat(r['Trip Miles'] ?? r['One-Way Miles'] ?? r['Miles'] ?? 0);
+            const app = String(r['App Used'] ?? r['App'] ?? '').trim();
+            const date = normalizeDateValue(r['Order Date'] ?? r['Date']);
+            const notes = String(r['Notes / Tip Status'] ?? r['Notes'] ?? '').trim();
+
+            if (front > 0 || back > 0 || miles > 0 || notes !== '') {
+              importedOrders.push({
+                id: (Date.now() + i).toString(),
+                frontend: front,
+                backend: back,
+                app: app || 'DoorDash',
+                date: date,
+                miles: miles,
+                notes: notes
+              });
+              if (app && !state.customApps.includes(app)) {
+                state.customApps.push(app);
+              }
+            }
+
+            if (i === 0) {
+              if (r['Start Odometer'] !== undefined && r['Start Odometer'] !== '') state.shift.startOdo = r['Start Odometer'];
+              if (r['End Odometer'] !== undefined && r['End Odometer'] !== '') state.shift.endOdo = r['End Odometer'];
+              const gasVal = parseFloat(r['Gas / Shift Expense ($)'] ?? r['Fuel / Shift Exp ($)'] ?? 0);
+              if (gasVal > 0) state.shift.gasExpense = gasVal;
+            }
+          });
+
+          if (!state.isPro && importedOrders.length > FREE_LIMIT) {
+            state.orders = importedOrders.slice(0, FREE_LIMIT);
+            alert('Imported first 20 orders (Free limit). Unlock Pro to import unlimited rows.');
+          } else {
+            state.orders = importedOrders;
+          }
+
+          populateAppDropdown();
+          saveState();
+          await applyProUI();
+          render();
+          el.xlsxFileInput.value = '';
+        };
+        reader.readAsArrayBuffer(file);
+      });
+
+      async function patchOriginalWorkbookXml(arrayBuffer, rows) {
+        const zip = await JSZip.loadAsync(arrayBuffer);
+        const parser = new DOMParser();
+        const serializer = new XMLSerializer();
+
+        const wbXmlText = await zip.file('xl/workbook.xml').async('string');
+        const wbDoc = parser.parseFromString(wbXmlText, 'application/xml');
+        const sheetNodes = Array.from(wbDoc.getElementsByTagName('sheet'));
+        const sheetNames = sheetNodes.map(s => s.getAttribute('name'));
+        const targetSheetName = findLogSheetName(sheetNames);
+        const targetSheetNode = sheetNodes.find(s => s.getAttribute('name') === targetSheetName);
+        const rId = targetSheetNode.getAttribute('r:id');
+
+        const relsXmlText = await zip.file('xl/_rels/workbook.xml.rels').async('string');
+        const relsDoc = parser.parseFromString(relsXmlText, 'application/xml');
+        const relNode = Array.from(relsDoc.getElementsByTagName('Relationship')).find(r => r.getAttribute('Id') === rId);
+        let targetPath = relNode.getAttribute('Target').replace(/^\/+/, '');
+        if (!targetPath.startsWith('xl/')) targetPath = 'xl/' + targetPath;
+
+        const sheetXmlText = await zip.file(targetPath).async('string');
+        const sheetDoc = parser.parseFromString(sheetXmlText, 'application/xml');
+        const sheetData = sheetDoc.getElementsByTagName('sheetData')[0];
+        const existingRows = Array.from(sheetData.getElementsByTagName('row'));
+
+        const templateStyles = {};
+        if (existingRows.length > 1) {
+          Array.from(existingRows[1].getElementsByTagName('c')).forEach(c => {
+            const colLetter = (c.getAttribute('r') || '').replace(/[0-9]/g, '');
+            const styleIdx = c.getAttribute('s');
+            if (colLetter && styleIdx) templateStyles[colLetter] = styleIdx;
+          });
+        }
+
+        existingRows.forEach(r => {
+          if (parseInt(r.getAttribute('r'), 10) > 1) {
+            sheetData.removeChild(r);
+          }
+        });
+
+        const cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
+        const ns = sheetDoc.documentElement.namespaceURI;
+
+        const exportData = rows.length > 0 ? rows : [{
+          'Order Date': todayISO(),
+          'App Used': '',
+          'Completed Payout ($)': 0,
+          'Backend Offer ($)': 0,
+          'Trip Miles': 0,
+          'Round-Trip Miles': 0,
+          'Notes / Tip Status': '',
+          'Start Odometer': '',
+          'End Odometer': '',
+          'Gas / Shift Expense ($)': 0
+        }];
+
+        exportData.forEach((rowObj, idx) => {
+          const rowNum = idx + 2;
+          const rowEl = sheetDoc.createElementNS(ns, 'row');
+          rowEl.setAttribute('r', String(rowNum));
+
+          const values = [
+            rowObj['Order Date'],
+            rowObj['App Used'],
+            rowObj['Completed Payout ($)'],
+            rowObj['Backend Offer ($)'],
+            rowObj['Trip Miles'],
+            rowObj['Round-Trip Miles'],
+            rowObj['Notes / Tip Status'],
+            rowObj['Start Odometer'],
+            rowObj['End Odometer'],
+            rowObj['Gas / Shift Expense ($)']
+          ];
+
+          values.forEach((val, cIdx) => {
+            if (val === '' || val === null || val === undefined) return;
+            const colLetter = cols[cIdx];
+            const cellEl = sheetDoc.createElementNS(ns, 'c');
+            cellEl.setAttribute('r', colLetter + rowNum);
+            if (templateStyles[colLetter]) {
+              cellEl.setAttribute('s', templateStyles[colLetter]);
+            }
+
+            if (typeof val === 'number' && !isNaN(val)) {
+              const vEl = sheetDoc.createElementNS(ns, 'v');
+              vEl.textContent = String(val);
+              cellEl.appendChild(vEl);
+            } else {
+              cellEl.setAttribute('t', 'inlineStr');
+              const isEl = sheetDoc.createElementNS(ns, 'is');
+              const tEl = sheetDoc.createElementNS(ns, 't');
+              tEl.textContent = String(val);
+              isEl.appendChild(tEl);
+              cellEl.appendChild(isEl);
+            }
+            rowEl.appendChild(cellEl);
+          });
+
+          sheetData.appendChild(rowEl);
+        });
+
+        const dimEl = sheetDoc.getElementsByTagName('dimension')[0];
+        if (dimEl) {
+          dimEl.setAttribute('ref', 'A1:J' + (exportData.length + 1));
+        }
+
+        zip.file(targetPath, serializer.serializeToString(sheetDoc));
+        return await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      }
+
+      el.exportXlsxBtn.addEventListener('click', async () => {
+        if (!state.isPro) {
+          el.proModal.classList.add('open');
+          el.proModalMsg.textContent = '2-way .XLSX workbook sync is a Pro feature. Use CSV export for Free mode or enter your unlock code.';
+          return;
+        }
+
+        const rows = buildExportRows();
+        const savedBuffer = await loadWorkbookFromDB();
+        const savedName = localStorage.getItem(STORAGE_KEYS.WORKBOOK_NAME) || ('Slow-Zone-Log-' + todayISO() + '.xlsx');
+
+        if (savedBuffer && typeof JSZip !== 'undefined') {
+          try {
+            const patchedBlob = await patchOriginalWorkbookXml(savedBuffer, rows);
+            const url = URL.createObjectURL(patchedBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = savedName;
+            a.click();
+            URL.revokeObjectURL(url);
+            return;
+          } catch (err) {
+            console.warn('XML patch fallback triggered:', err);
+          }
+        }
+
+        const wb = XLSX.utils.book_new();
+        const newOrderSheet = XLSX.utils.json_to_sheet(rows.length > 0 ? rows : [{
+          'Order Date': todayISO(),
+          'App Used': '',
+          'Completed Payout ($)': 0,
+          'Backend Offer ($)': 0,
+          'Trip Miles': 0,
+          'Round-Trip Miles': 0,
+          'Notes / Tip Status': '',
+          'Start Odometer': '',
+          'End Odometer': '',
+          'Gas / Shift Expense ($)': 0
+        }]);
+        XLSX.utils.book_append_sheet(wb, newOrderSheet, 'Start Here');
+        XLSX.writeFile(wb, savedName);
+      });
+
+      el.exportCsvBtn.addEventListener('click', () => {
+        const rows = buildExportRows();
+        const ws = XLSX.utils.json_to_sheet(rows);
+        const csv = XLSX.utils.sheet_to_csv(ws);
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Slow-Zone-Log-' + todayISO() + '.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      el.resetBtn.addEventListener('click', () => {
+        if (!confirm('Clear all logged orders and shift odometer/gas entries? (Any linked Pro workbook template will stay ready for your next shift.)')) {
+          return;
+        }
+        state.orders = [];
+        state.shift = { startOdo: '', endOdo: '', gasExpense: '' };
+        state.editingId = null;
+        el.submitOrderBtn.textContent = 'Log Order';
+        saveState();
+        render();
+      });
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      populateAppDropdown();
+      applyProUI();
+      render();
+    })();
+  </script>
+</body>
+</html>
